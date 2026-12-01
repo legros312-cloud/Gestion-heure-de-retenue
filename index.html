@@ -116,13 +116,13 @@
       background-color: #fcfbf7;
     }
 
-    @keyframes popIn {
-      0% { opacity: 0; transform: translateY(16px) scale(0.96); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes modalZoomIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
     }
 
-    .popup-animate {
-      animation: popIn 0.25s ease-out forwards;
+    .modal-zoom-animate {
+      animation: modalZoomIn 0.2s ease-out forwards;
     }
 
     /* Masquer les éléments non imprimables */
@@ -202,10 +202,14 @@
           </p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-enable-notif" onclick="enableDesktopNotifications()" class="hidden items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-lg text-xs font-semibold transition hover:bg-amber-100">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-700"></i>
+          Activer alertes au premier plan
+        </button>
         <button id="btn-clear-badge" onclick="resetUnreadBadge()" class="hidden items-center gap-1.5 bg-red-100 border border-red-300 text-red-800 px-3 py-2 rounded-lg text-xs font-bold transition hover:bg-red-200">
           <i data-lucide="bell-ring" class="w-4 h-4"></i>
-          <span id="unread-count-label">0 nouvelle(s)</span> • Effacer l'alerte
+          <span id="unread-count-label">0 nouvelle(s)</span> • Effacer
         </button>
         <button onclick="openMotifsModal()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3.5 py-2 rounded-lg text-sm font-medium shadow-sm transition">
           <i data-lucide="settings" class="w-4 h-4 text-amber-700"></i>
@@ -314,7 +318,7 @@
     </div>
 
     <!-- TABLEAU DE SUIVI DES RETENUES -->
-    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden no-print">
+    <div id="tableau-suivi" class="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden no-print">
       <div class="p-4 sm:p-5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-gray-50">
         <div class="flex items-center gap-2">
           <i data-lucide="list-checks" class="w-5 h-5 text-[#8b7d3a]"></i>
@@ -378,20 +382,28 @@
     </div>
   </div>
 
-  <!-- POP-UP D'ALERTE NOUVELLE RETENUE -->
-  <div id="new-colle-popup" class="fixed bottom-5 right-5 max-w-sm w-full bg-white border-l-4 rounded-xl shadow-2xl p-4 hidden z-50 no-print popup-animate" style="border-left-color: #8b7d3a;">
-    <div class="flex items-start gap-3">
-      <div class="p-2 rounded-full bg-amber-100 text-amber-800 shrink-0">
-        <i data-lucide="bell-ring" class="w-5 h-5"></i>
-      </div>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-sm font-bold text-gray-900">Nouvelle heure de colle !</p>
-          <button onclick="closeNewCollePopup()" class="text-gray-400 hover:text-gray-600">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+  <!-- POP-UP MODALE AU PREMIER PLAN (z-[9999]) POUR NOUVELLE RETENUE -->
+  <div id="new-colle-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 no-print" style="z-index: 9999;">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-t-8 modal-zoom-animate" style="border-top-color: #8b7d3a;">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="p-3 rounded-full bg-amber-100 text-amber-800 shrink-0">
+          <i data-lucide="bell-ring" class="w-6 h-6"></i>
         </div>
-        <p id="popup-colle-details" class="text-xs text-gray-600 mt-1 leading-relaxed"></p>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900">Nouvelle heure de colle enregistrée</h3>
+          <p class="text-xs text-gray-500">Une nouvelle retenue vient d'être ajoutée</p>
+        </div>
+      </div>
+
+      <div id="popup-colle-details" class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-sm text-gray-800 leading-relaxed mb-5"></div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeNewCollePopup(true)" class="px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:opacity-95" style="background-color: #8b7d3a;">
+          Voir dans le tableau
+        </button>
+        <button onclick="closeNewCollePopup(false)" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 hover:bg-gray-300 text-gray-800 transition">
+          Fermer
+        </button>
       </div>
     </div>
   </div>
@@ -423,7 +435,6 @@
     let retenuesData = [];
     let isInitialSnapshot = true;
     let unreadNewCount = 0;
-    let popupTimeout = null;
 
     let motifsList = [
       "Travail non fait",
@@ -435,13 +446,35 @@
 
     lucide.createIcons();
     setTodayDate();
-    requestBrowserNotificationPermission();
+    checkNotificationButtonVisibility();
 
-    function requestBrowserNotificationPermission() {
-      if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission().catch(() => {});
+    function checkNotificationButtonVisibility() {
+      const btn = document.getElementById('btn-enable-notif');
+      if ("Notification" in window && Notification.permission !== "granted") {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
       }
     }
+
+    window.enableDesktopNotifications = async () => {
+      if (!("Notification" in window)) {
+        alert("Votre navigateur ne prend pas en charge les notifications bureau.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      checkNotificationButtonVisibility();
+      if (permission === "granted") {
+        showToast("Alertes bureau activées (apparaîtront devant tous les logiciels) !");
+        new Notification("Alertes activées", {
+          body: "Vous serez averti au premier plan dès qu'une nouvelle retenue est saisie."
+        });
+      } else {
+        alert("Les notifications ont été bloquées par le navigateur. Autorisez-les dans les paramètres du site (icône cadenas à gauche de l'adresse web).");
+      }
+    };
 
     function updateTabBadge() {
       const btnClear = document.getElementById('btn-clear-badge');
@@ -462,46 +495,54 @@
     window.resetUnreadBadge = () => {
       unreadNewCount = 0;
       updateTabBadge();
-      closeNewCollePopup();
+      closeNewCollePopup(false);
     };
 
-    window.addEventListener("focus", () => {
-      if (unreadNewCount > 0) {
-        unreadNewCount = 0;
-        updateTabBadge();
-      }
-    });
-
     function triggerNewColleAlert(item) {
-      if (!document.hasFocus()) {
-        unreadNewCount += 1;
-        updateTabBadge();
-      }
+      unreadNewCount += 1;
+      updateTabBadge();
 
-      const popup = document.getElementById('new-colle-popup');
+      const modal = document.getElementById('new-colle-modal');
       const details = document.getElementById('popup-colle-details');
-      const prof = `${item.civilite || ''} ${item.profNom || ''}`.trim() || "Un collègue";
+      const prof = `${item.civilite || ''} ${item.profNom || ''}`.trim() || "Non précisé";
       const classeTxt = item.eleveClasse ? ` (${item.eleveClasse})` : "";
-      const motifTxt = item.motif ? ` — Motif : ${item.motif}` : "";
+      const motifTxt = item.motif ? item.motif : "Non précisé";
+      const travailTxt = item.travail ? `<br><span class="text-xs text-gray-600"><strong>Travail :</strong> ${item.travail}</span>` : "";
 
-      details.innerHTML = `<strong>${item.eleveNom} ${item.elevePrenom}</strong>${classeTxt} ajoutée par <em>${prof}</em>${motifTxt}.`;
-      popup.classList.remove('hidden');
+      details.innerHTML = `
+        <div class="font-bold text-base text-gray-900 mb-1">${item.eleveNom} ${item.elevePrenom}${classeTxt}</div>
+        <div><strong>Donnée par :</strong> ${prof}</div>
+        <div><strong>Motif :</strong> ${motifTxt}</div>
+        ${travailTxt}
+      `;
+
+      // Affiche la modale au premier plan absolu dans la page
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
       lucide.createIcons();
 
-      if (popupTimeout) clearTimeout(popupTimeout);
-      popupTimeout = setTimeout(() => {
-        closeNewCollePopup();
-      }, 8000);
-
-      if ("Notification" in window && Notification.permission === "granted" && !document.hasFocus()) {
-        new Notification("Nouvelle heure de colle", {
-          body: `${item.eleveNom} ${item.elevePrenom}${classeTxt} • ${prof}${motifTxt}`
+      // Affiche une notification système Windows/macOS devant TOUS les logiciels
+      if ("Notification" in window && Notification.permission === "granted") {
+        const sysNotif = new Notification(`Nouvelle retenue : ${item.eleveNom} ${item.elevePrenom}${classeTxt}`, {
+          body: `Par ${prof} • Motif : ${motifTxt}`,
+          requireInteraction: true // Reste affiché devant tous les logiciels jusqu'au clic
         });
+        sysNotif.onclick = () => {
+          window.focus();
+          sysNotif.close();
+        };
       }
     }
 
-    window.closeNewCollePopup = () => {
-      document.getElementById('new-colle-popup').classList.add('hidden');
+    window.closeNewCollePopup = (scrollToTable = false) => {
+      const modal = document.getElementById('new-colle-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      unreadNewCount = 0;
+      updateTabBadge();
+      if (scrollToTable) {
+        document.getElementById('tableau-suivi').scrollIntoView({ behavior: 'smooth' });
+      }
     };
 
     function setTodayDate() {
@@ -517,6 +558,7 @@
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
         document.getElementById('user-email-display').textContent = user.email;
+        checkNotificationButtonVisibility();
         initFirestoreListeners();
       } else {
         document.getElementById('login-screen').classList.remove('hidden');
