@@ -116,6 +116,15 @@
       background-color: #fcfbf7;
     }
 
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .popup-animate {
+      animation: popIn 0.25s ease-out forwards;
+    }
+
     /* Masquer les éléments non imprimables */
     @media print {
       body {
@@ -194,6 +203,10 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="btn-clear-badge" onclick="resetUnreadBadge()" class="hidden items-center gap-1.5 bg-red-100 border border-red-300 text-red-800 px-3 py-2 rounded-lg text-xs font-bold transition hover:bg-red-200">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          <span id="unread-count-label">0 nouvelle(s)</span> • Effacer l'alerte
+        </button>
         <button onclick="openMotifsModal()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3.5 py-2 rounded-lg text-sm font-medium shadow-sm transition">
           <i data-lucide="settings" class="w-4 h-4 text-amber-700"></i>
           Gérer les motifs
@@ -365,8 +378,26 @@
     </div>
   </div>
 
-  <!-- NOTIFICATION TOAST -->
-  <div id="toast" class="fixed bottom-5 right-5 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium hidden z-50 no-print"></div>
+  <!-- POP-UP D'ALERTE NOUVELLE RETENUE -->
+  <div id="new-colle-popup" class="fixed bottom-5 right-5 max-w-sm w-full bg-white border-l-4 rounded-xl shadow-2xl p-4 hidden z-50 no-print popup-animate" style="border-left-color: #8b7d3a;">
+    <div class="flex items-start gap-3">
+      <div class="p-2 rounded-full bg-amber-100 text-amber-800 shrink-0">
+        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm font-bold text-gray-900">Nouvelle heure de colle !</p>
+          <button onclick="closeNewCollePopup()" class="text-gray-400 hover:text-gray-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="popup-colle-details" class="text-xs text-gray-600 mt-1 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION TOAST CLASSIQUE -->
+  <div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium hidden z-50 no-print"></div>
 
   <!-- FIREBASE SDK -->
   <script type="module">
@@ -388,7 +419,12 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const BASE_TITLE = "Gestion des Billets de Retenue";
     let retenuesData = [];
+    let isInitialSnapshot = true;
+    let unreadNewCount = 0;
+    let popupTimeout = null;
+
     let motifsList = [
       "Travail non fait",
       "Oubli répété de matériel",
@@ -397,9 +433,76 @@
       "Retards répétés"
     ];
 
-    // Initialisation icônes et date du jour
     lucide.createIcons();
     setTodayDate();
+    requestBrowserNotificationPermission();
+
+    function requestBrowserNotificationPermission() {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    function updateTabBadge() {
+      const btnClear = document.getElementById('btn-clear-badge');
+      const label = document.getElementById('unread-count-label');
+
+      if (unreadNewCount > 0) {
+        document.title = `(${unreadNewCount}) ${BASE_TITLE}`;
+        label.textContent = `${unreadNewCount} nouvelle${unreadNewCount > 1 ? 's' : ''}`;
+        btnClear.classList.remove('hidden');
+        btnClear.classList.add('inline-flex');
+      } else {
+        document.title = BASE_TITLE;
+        btnClear.classList.add('hidden');
+        btnClear.classList.remove('inline-flex');
+      }
+    }
+
+    window.resetUnreadBadge = () => {
+      unreadNewCount = 0;
+      updateTabBadge();
+      closeNewCollePopup();
+    };
+
+    window.addEventListener("focus", () => {
+      if (unreadNewCount > 0) {
+        unreadNewCount = 0;
+        updateTabBadge();
+      }
+    });
+
+    function triggerNewColleAlert(item) {
+      if (!document.hasFocus()) {
+        unreadNewCount += 1;
+        updateTabBadge();
+      }
+
+      const popup = document.getElementById('new-colle-popup');
+      const details = document.getElementById('popup-colle-details');
+      const prof = `${item.civilite || ''} ${item.profNom || ''}`.trim() || "Un collègue";
+      const classeTxt = item.eleveClasse ? ` (${item.eleveClasse})` : "";
+      const motifTxt = item.motif ? ` — Motif : ${item.motif}` : "";
+
+      details.innerHTML = `<strong>${item.eleveNom} ${item.elevePrenom}</strong>${classeTxt} ajoutée par <em>${prof}</em>${motifTxt}.`;
+      popup.classList.remove('hidden');
+      lucide.createIcons();
+
+      if (popupTimeout) clearTimeout(popupTimeout);
+      popupTimeout = setTimeout(() => {
+        closeNewCollePopup();
+      }, 8000);
+
+      if ("Notification" in window && Notification.permission === "granted" && !document.hasFocus()) {
+        new Notification("Nouvelle heure de colle", {
+          body: `${item.eleveNom} ${item.elevePrenom}${classeTxt} • ${prof}${motifTxt}`
+        });
+      }
+    }
+
+    window.closeNewCollePopup = () => {
+      document.getElementById('new-colle-popup').classList.add('hidden');
+    };
 
     function setTodayDate() {
       const today = new Date();
@@ -409,7 +512,6 @@
       document.getElementById('date-saisie').value = `${yyyy}-${mm}-${dd}`;
     }
 
-    // Gestion de l'authentification
     onAuthStateChanged(auth, (user) => {
       if (user) {
         document.getElementById('login-screen').classList.add('hidden');
@@ -419,6 +521,8 @@
       } else {
         document.getElementById('login-screen').classList.remove('hidden');
         document.getElementById('app-screen').classList.add('hidden');
+        unreadNewCount = 0;
+        updateTabBadge();
       }
     });
 
@@ -446,16 +550,24 @@
 
     window.logoutUser = () => signOut(auth);
 
-    // Écouteurs temps réel Firestore
     function initFirestoreListeners() {
-      // 1. Écoute des retenues
+      isInitialSnapshot = true;
+
       const q = query(collection(db, "retenues"), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
         retenuesData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         window.renderTable();
+
+        if (!isInitialSnapshot) {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              triggerNewColleAlert(change.doc.data());
+            }
+          });
+        }
+        isInitialSnapshot = false;
       });
 
-      // 2. Écoute des motifs personnalisés
       onSnapshot(doc(db, "config", "motifs"), (docSnap) => {
         if (docSnap.exists() && Array.isArray(docSnap.data().liste)) {
           motifsList = docSnap.data().liste;
@@ -465,7 +577,6 @@
       });
     }
 
-    // Fonctions du formulaire
     window.toggleCivilite = (val) => {
       const mme = document.getElementById('check-mme');
       const m = document.getElementById('check-m');
@@ -550,7 +661,6 @@
       showToast("Motif supprimé");
     };
 
-    // Enregistrer une retenue dans Firestore
     window.saveRetenue = async () => {
       const mme = document.getElementById('check-mme').checked;
       const m = document.getElementById('check-m').checked;
@@ -592,7 +702,6 @@
       }
     };
 
-    // Affichage du tableau de suivi
     window.renderTable = () => {
       const tbody = document.getElementById('retenues-tbody');
       const filter = document.getElementById('filter-statut').value;
