@@ -1,1249 +1,970 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des Billets de Retenue - Vie Scolaire</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Inter & Caveat (pour le style signature) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- html2pdf.js pour l'export direct en PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Billets de Retenue</title>
+  <!-- PWA & Mobile -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#8b7d3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Retenues">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2pdf pour l'export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --olive-main: #8b7d3a;
+      --olive-light: #a69853;
+      --olive-bg: #f9f8f3;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f5f0;
-            color: #1f2937;
-        }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f3f4f6;
+    }
 
-        /* Couleurs fidèles au billet scolaire fourni */
-        .bg-olive-billet {
-            background-color: #8c8246;
-        }
-        .bg-olive-billet-hover:hover {
-            background-color: #766d39;
-        }
-        .border-olive-billet {
-            border-color: #8c8246;
-        }
-        .text-olive-billet {
-            color: #8c8246;
-        }
+    /* Style fidèle au billet de retenue */
+    .billet-container {
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      position: relative;
+      max-width: 780px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
 
-        /* Style du billet papier */
-        .ticket-card {
-            background-color: #ffffff;
-            box-shadow: 0 10px 25px -5px rgba(140, 130, 70, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-            position: relative;
-        }
+    .billet-tab {
+      background-color: var(--olive-main);
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 6px 24px 6px 18px;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
 
-        /* Lignes en pointillés façon carnet de correspondance */
-        .dotted-input {
-            background: transparent;
-            border: none;
-            border-bottom: 1.5px dotted #8c8246;
-            border-radius: 0;
-            padding: 2px 6px;
-            color: #1e293b;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-        .dotted-input:focus {
-            outline: none;
-            border-bottom: 2px solid #8c8246;
-            background-color: rgba(140, 130, 70, 0.06);
-        }
-        .dotted-input::placeholder {
-            color: #9ca3af;
-            font-weight: 400;
-            font-style: italic;
-        }
-        .field-missing {
-            background-color: rgba(220, 38, 38, 0.08) !important;
-            border-bottom-color: #dc2626 !important;
-        }
+    .billet-header-line {
+      border-bottom: 2px solid var(--olive-main);
+      display: flex;
+      align-items: flex-end;
+    }
 
-        /* Style de signature manuscrite */
-        .font-signature {
-            font-family: 'Caveat', cursive;
-        }
+    .billet-right-strip {
+      background-color: var(--olive-main);
+      color: white;
+      width: 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      font-size: 0.9rem;
+      user-select: none;
+    }
 
-        /* Texte vertical sur la tranche droite */
-        .vertical-text {
-            writing-mode: vertical-rl;
-            transform: rotate(180deg);
-            letter-spacing: 0.25em;
-        }
+    .billet-label {
+      color: var(--olive-main);
+      font-weight: 500;
+      white-space: nowrap;
+    }
 
-        /* Cases à cocher personnalisées */
-        .custom-checkbox {
-            appearance: none;
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border: 1.5px solid #8c8246;
-            border-radius: 3px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            background-color: #fff;
-            transition: all 0.15s ease;
-        }
-        .custom-checkbox:checked {
-            background-color: #8c8246;
-        }
-        .custom-checkbox:checked::after {
-            content: "✓";
-            color: white;
-            font-size: 13px;
-            font-weight: bold;
-            line-height: 1;
-        }
+    .billet-input {
+      border: none;
+      border-bottom: 1.5px dotted var(--olive-main);
+      background: transparent;
+      color: #1f2937;
+      font-weight: 600;
+      padding: 2px 6px;
+      outline: none;
+      transition: background-color 0.2s;
+    }
 
-        /* Règles spécifiques pour l'impression (@media print) */
-        @media print {
-            body {
-                background: #ffffff !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .print-only-container {
-                width: 100% !important;
-                max-width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                box-shadow: none !important;
-            }
-            .ticket-wrapper {
-                border: 1px solid #d1d5db !important;
-                box-shadow: none !important;
-                page-break-inside: avoid;
-                margin: 10mm auto !important;
-                width: 185mm !important;
-            }
-            input[type="date"]::-webkit-inner-spin-button,
-            input[type="date"]::-webkit-calendar-picker-indicator {
-                display: none;
-                -webkit-appearance: none;
-            }
-            select {
-                appearance: none;
-                -webkit-appearance: none;
-                background-image: none !important;
-            }
-            .dotted-input {
-                border-bottom: 1.5px dotted #8c8246 !important;
-            }
-        }
+    .billet-input:focus {
+      background-color: #fefce8;
+      border-bottom: 1.5px solid var(--olive-main);
+    }
 
-        /* Mode export PDF temporaire */
-        .pdf-export-mode .no-pdf {
-            display: none !important;
-        }
-        .pdf-export-mode select {
-            appearance: none;
-            -webkit-appearance: none;
-            background-image: none !important;
-        }
-    </style>
+    .billet-select {
+      border: none;
+      border-bottom: 1.5px dotted var(--olive-main);
+      background-color: transparent;
+      color: #1f2937;
+      font-weight: 600;
+      padding: 2px 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .signature-box {
+      border: 1.5px solid var(--olive-main);
+      border-radius: 12px;
+      min-height: 52px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1f2937;
+      font-style: italic;
+      font-weight: 600;
+      background-color: #fcfbf7;
+    }
+
+    @keyframes modalZoomIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-zoom-animate {
+      animation: modalZoomIn 0.2s ease-out forwards;
+    }
+
+    /* Masquer les éléments non imprimables */
+    @media print {
+      body {
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .billet-container {
+        box-shadow: none !important;
+        border: 1px solid #9ca3af !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+      .billet-input, .billet-select {
+        background: transparent !important;
+      }
+      select {
+        appearance: none;
+        -webkit-appearance: none;
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
+<body class="min-h-screen text-gray-800">
 
-    <!-- Barre de navigation supérieure -->
-    <header class="bg-white border-b border-stone-200 sticky top-0 z-30 no-print shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-olive-billet flex items-center justify-center text-white font-bold shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold text-stone-800 leading-tight">Espace Vie Scolaire</h1>
-                    <p class="text-xs text-stone-500">Saisie et suivi numérique des billets de retenue</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span id="sync-status" class="text-xs px-2.5 py-1 rounded-full bg-stone-100 text-stone-600 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
-                    <span id="sync-text">Connexion...</span>
-                </span>
-                <button type="button" id="btn-open-motifs" class="text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-olive-billet" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-                    </svg>
-                    <span>Gérer les motifs</span>
-                </button>
-            </div>
+  <!-- ÉCRAN DE CONNEXION -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-lg max-w-md w-full p-8 border border-gray-200">
+      <div class="flex items-center justify-center mb-4">
+        <div class="p-3 rounded-full text-white" style="background-color: #8b7d3a;">
+          <i data-lucide="lock" class="w-7 h-7"></i>
         </div>
-    </header>
+      </div>
+      <h1 class="text-xl font-bold text-center text-gray-800 mb-1">Espace Enseignants & Vie Scolaire</h1>
+      <p class="text-sm text-center text-gray-500 mb-6">Connectez-vous pour saisir et consulter les billets de retenue</p>
 
-    <!-- Contenu principal -->
-    <main class="max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex-grow space-y-8 print-only-container">
-
-        <!-- SECTION 1 : LE BILLET DE RETENUE INTERACTIF -->
-        <section aria-label="Billet de retenue">
-            <div class="flex items-center justify-between mb-3 no-print">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2">
-                    <span>1. Remplir le billet de retenue (tous les champs sont obligatoires)</span>
-                    <span id="editing-badge" class="hidden text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-medium normal-case">Mode aperçu / réimpression</span>
-                </h2>
-                <button type="button" id="btn-reset-form" class="text-xs text-stone-500 hover:text-stone-800 underline flex items-center gap-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Nouveau billet vierge
-                </button>
-            </div>
-
-            <div id="billet-a-imprimer" class="ticket-wrapper max-w-3xl mx-auto">
-                
-                <!-- Onglet supérieur gauche "RETENUE" -->
-                <div class="flex items-end">
-                    <div class="bg-olive-billet text-white font-bold tracking-widest text-sm sm:text-base px-6 py-1.5 rounded-t-xl inline-flex items-center gap-2 shadow-sm">
-                        <span>RETENUE</span>
-                    </div>
-                    <div class="flex-grow border-b-2 border-olive-billet"></div>
-                </div>
-
-                <!-- Corps du billet -->
-                <div class="ticket-card flex rounded-b-xl rounded-tr-none border-l border-b border-stone-200 overflow-hidden">
-                    
-                    <form id="retenue-form" novalidate class="flex-grow p-5 sm:p-7 space-y-5 text-olive-billet text-sm sm:text-base">
-                        
-                        <!-- LIGNE 1 -->
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-                            <span class="font-medium whitespace-nowrap">Retenue donnée par</span>
-                            
-                            <div id="civilite-box" class="inline-flex items-center gap-3 bg-stone-50 px-2.5 py-1 rounded-md border border-stone-200/80">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-stone-700">
-                                    <input type="checkbox" id="check-mme" name="civilite" value="Mme" class="custom-checkbox">
-                                    <span>Mme</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-stone-700">
-                                    <input type="checkbox" id="check-m" name="civilite" value="M." class="custom-checkbox">
-                                    <span>M.</span>
-                                </label>
-                            </div>
-
-                            <input type="text" id="input-enseignant" placeholder="Nom de l'enseignant(e) ou VS" required
-                                class="dotted-input flex-grow min-w-[160px] text-stone-800" autocomplete="off">
-
-                            <div class="inline-flex items-center gap-2 ml-auto sm:ml-0">
-                                <span class="font-medium">le</span>
-                                <input type="date" id="input-date" required
-                                    class="dotted-input text-stone-800 font-medium cursor-pointer">
-                            </div>
-                        </div>
-
-                        <!-- LIGNE 2 -->
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline">
-                            <div class="sm:col-span-5 flex items-baseline gap-2">
-                                <label for="input-nom" class="font-medium whitespace-nowrap">à l'élève <span class="font-bold">NOM</span></label>
-                                <input type="text" id="input-nom" placeholder="DUPONT" required
-                                    class="dotted-input w-full uppercase font-semibold text-stone-900" autocomplete="off">
-                            </div>
-                            
-                            <div class="sm:col-span-4 flex items-baseline gap-2">
-                                <label for="input-prenom" class="font-medium whitespace-nowrap">Prénom</label>
-                                <input type="text" id="input-prenom" placeholder="Camille" required
-                                    class="dotted-input w-full text-stone-800" autocomplete="off">
-                            </div>
-
-                            <div class="sm:col-span-3 flex items-baseline gap-2">
-                                <label for="input-classe" class="font-medium whitespace-nowrap">classe</label>
-                                <input type="text" id="input-classe" placeholder="4ème B" required
-                                    class="dotted-input w-full text-stone-800" autocomplete="off">
-                            </div>
-                        </div>
-
-                        <!-- LIGNE 3 : Motif -->
-                        <div class="space-y-2">
-                            <div class="flex flex-col sm:flex-row sm:items-baseline gap-2">
-                                <label for="select-motif" class="font-medium whitespace-nowrap">Motif :</label>
-                                <div class="flex-grow flex flex-col sm:flex-row gap-2">
-                                    <select id="select-motif" class="dotted-input bg-stone-50/60 text-stone-800 font-medium cursor-pointer sm:w-1/2">
-                                    </select>
-                                    <input type="text" id="input-motif-libre" placeholder="Précision ou motif libre..."
-                                        class="dotted-input sm:w-1/2 text-stone-800" autocomplete="off">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- LIGNE 4 : Travail à faire + fichier joint -->
-                        <div class="space-y-2">
-                            <div class="flex flex-col sm:flex-row sm:items-baseline gap-2">
-                                <label for="input-travail" class="font-medium whitespace-nowrap">Travail à faire :</label>
-                                <input type="text" id="input-travail" placeholder="Exercices, copie de leçon, réflexion écrite..." required
-                                    class="dotted-input w-full text-stone-800" autocomplete="off">
-                            </div>
-
-                            <!-- Zone d'ajout de fichier pour le travail à faire -->
-                            <div class="flex flex-wrap items-center gap-2.5 pl-0 sm:pl-28 no-print no-pdf">
-                                <label for="input-fichier-travail" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-[#8c8246] bg-[#8c8246]/5 hover:bg-[#8c8246]/10 text-olive-billet text-xs font-semibold cursor-pointer transition">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                    </svg>
-                                    <span>Joindre un fichier (sujet, exercice...)</span>
-                                </label>
-                                <input type="file" id="input-fichier-travail" accept=".pdf,.doc,.docx,.odt,.txt,.png,.jpg,.jpeg,.webp" class="hidden">
-
-                                <div id="fichier-badge" class="hidden items-center gap-1.5 text-xs bg-stone-100 text-stone-700 px-2.5 py-1 rounded-lg border border-stone-200">
-                                    <span id="fichier-nom" class="font-medium truncate max-w-[220px]"></span>
-                                    <button type="button" id="btn-clear-fichier" class="text-stone-400 hover:text-red-600 font-bold leading-none" title="Retirer le fichier">×</button>
-                                </div>
-                            </div>
-
-                            <!-- Affichage du fichier joint à l'impression / PDF -->
-                            <div id="fichier-print-info" class="hidden text-xs text-stone-600 italic pl-0 sm:pl-28">
-                                Pièce jointe : <span id="fichier-print-nom" class="font-medium"></span>
-                            </div>
-                        </div>
-
-                        <!-- LIGNE 5 : Signature -->
-                        <div class="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div class="italic text-olive-billet leading-snug text-sm sm:text-base">
-                                <p>Signature professeur(e)</p>
-                                <p>ou Vie Scolaire</p>
-                            </div>
-
-                            <div class="w-full sm:w-72 h-16 border-[1.5px] border-olive-billet rounded-2xl px-4 py-2 flex items-center justify-center bg-stone-50/30 relative">
-                                <span id="signature-preview" class="font-signature text-2xl sm:text-3xl text-stone-800 tracking-wide select-none truncate max-w-full"></span>
-                                <span id="signature-placeholder" class="text-xs text-stone-300 italic select-none">Signature automatique</span>
-                            </div>
-                        </div>
-
-                    </form>
-
-                    <!-- Bordure droite verticale olive -->
-                    <div class="w-10 sm:w-12 bg-olive-billet text-white flex items-center justify-center shrink-0 select-none">
-                        <span class="vertical-text font-bold text-sm sm:text-base tracking-widest">RETENUE</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Barre d'actions du billet -->
-            <div class="max-w-3xl mx-auto mt-5 flex flex-wrap items-center justify-end gap-3 no-print">
-                <button type="button" id="btn-print" class="px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm shadow-sm transition flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                    </svg>
-                    <span>Imprimer le billet</span>
-                </button>
-
-                <button type="button" id="btn-pdf" class="px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm shadow-sm transition flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <span>Enregistrer en PDF</span>
-                </button>
-
-                <button type="button" id="btn-save-retenue" class="px-5 py-2.5 rounded-xl bg-olive-billet bg-olive-billet-hover text-white font-semibold text-sm shadow-md transition flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Enregistrer la retenue</span>
-                </button>
-            </div>
-        </section>
-
-        <!-- SECTION 2 : SUIVI DES HEURES DE COLLE ENREGISTRÉES -->
-        <section aria-label="Suivi des heures de colle" class="no-print pt-4 border-t border-stone-200">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                <div>
-                    <h2 class="text-lg font-bold text-stone-800 flex items-center gap-2">
-                        <span>2. Suivi des heures de colle enregistrées</span>
-                        <span id="total-count" class="text-xs font-semibold bg-stone-200 text-stone-700 px-2.5 py-0.5 rounded-full">0</span>
-                    </h2>
-                    <p class="text-xs text-stone-500 mt-0.5">Modifiez l'état d'avancement une fois traitées ou supprimez les retenues archivées.</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-xl border border-stone-200 shadow-sm" id="status-filters">
-                    <button type="button" data-filter="Tous" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-olive-billet text-white transition">Tous</button>
-                    <button type="button" data-filter="À traiter" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100 transition">À traiter</button>
-                    <button type="button" data-filter="Programmée" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100 transition">Programmée</button>
-                    <button type="button" data-filter="Effectuée" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100 transition">Effectuée</button>
-                </div>
-            </div>
-
-            <div class="mb-4 relative">
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                    <svg class="h-4 w-4 text-stone-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                </div>
-                <input type="text" id="search-input" placeholder="Rechercher un élève (nom, prénom), une classe ou un enseignant..."
-                    class="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8c8246] focus:border-transparent shadow-sm">
-            </div>
-
-            <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-stone-50 border-b border-stone-200 text-xs font-semibold text-stone-500 uppercase tracking-wider">
-                                <th class="py-3.5 px-4">Date saisie</th>
-                                <th class="py-3.5 px-4">Élève & Classe</th>
-                                <th class="py-3.5 px-4">Enseignant / VS</th>
-                                <th class="py-3.5 px-4">Motif & Travail</th>
-                                <th class="py-3.5 px-4">État</th>
-                                <th class="py-3.5 px-4 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="retenues-tbody" class="divide-y divide-stone-100 text-sm"></tbody>
-                    </table>
-                </div>
-
-                <div id="empty-state" class="hidden py-12 px-4 text-center">
-                    <div class="w-12 h-12 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                    </div>
-                    <p class="text-stone-600 font-medium">Aucune heure de colle trouvée</p>
-                    <p class="text-xs text-stone-400 mt-1">Remplissez toutes les cases du billet ci-dessus et cliquez sur « Enregistrer la retenue ».</p>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="bg-white border-t border-stone-200 py-4 text-center text-xs text-stone-400 no-print mt-10">
-        Application de gestion des billets de retenue • Sauvegarde automatique synchronisée
-    </footer>
-
-    <!-- MODALE : Gérer les motifs -->
-    <div id="modal-motifs" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200 space-y-4">
-            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
-                <h3 class="text-base font-bold text-stone-800">Configurer les motifs de retenue</h3>
-                <button type="button" id="btn-close-motifs" class="text-stone-400 hover:text-stone-600 p-1 rounded-lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            
-            <p class="text-xs text-stone-500">Ajoutez ou supprimez les motifs proposés dans le menu déroulant du billet.</p>
-
-            <form id="form-add-motif" class="flex gap-2">
-                <input type="text" id="new-motif-input" placeholder="Nouveau motif (ex: Oubli du carnet)..." required
-                    class="flex-grow px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-[#8c8246]">
-                <button type="submit" class="px-4 py-2 bg-olive-billet bg-olive-billet-hover text-white text-sm font-medium rounded-xl transition">
-                    Ajouter
-                </button>
-            </form>
-
-            <ul id="motifs-list" class="max-h-60 overflow-y-auto divide-y divide-stone-100 border border-stone-200 rounded-xl"></ul>
-
-            <div class="pt-2 flex justify-end">
-                <button type="button" id="btn-done-motifs" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-medium rounded-xl transition">
-                    Fermer
-                </button>
-            </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Adresse e-mail</label>
+          <input type="email" id="login-email" required placeholder="equipe@etablissement.fr"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600">
         </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600">
+        </div>
+        <div id="login-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded p-2"></div>
+        <button type="submit" id="login-btn"
+          class="w-full text-white font-semibold py-2.5 rounded-lg transition shadow-sm hover:opacity-95"
+          style="background-color: #8b7d3a;">
+          Se connecter
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE (Masquée tant que non connecté) -->
+  <div id="app-screen" class="hidden py-6 px-4">
+    <!-- Barre supérieure -->
+    <div class="max-w-5xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-4 no-print">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-lg text-white" style="background-color: #8b7d3a;">
+          <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-gray-800">Gestion des Billets de Retenue</h1>
+          <p class="text-xs text-gray-500 flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-green-500"></span>
+            Synchronisé en temps réel • <span id="user-email-display"></span>
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-enable-notif" onclick="enableDesktopNotifications()" class="hidden items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-lg text-xs font-semibold transition hover:bg-amber-100">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-700"></i>
+          Activer alertes au premier plan
+        </button>
+        <button id="btn-clear-badge" onclick="resetUnreadBadge()" class="hidden items-center gap-1.5 bg-red-100 border border-red-300 text-red-800 px-3 py-2 rounded-lg text-xs font-bold transition hover:bg-red-200">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          <span id="unread-count-label">0 nouvelle(s)</span> • Effacer
+        </button>
+        <button onclick="openMotifsModal()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3.5 py-2 rounded-lg text-sm font-medium shadow-sm transition">
+          <i data-lucide="settings" class="w-4 h-4 text-amber-700"></i>
+          Gérer les motifs
+        </button>
+        <button onclick="logoutUser()" class="flex items-center gap-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-medium transition" title="Se déconnecter">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          Quitter
+        </button>
+      </div>
     </div>
 
-    <!-- MODALE : Confirmation de suppression -->
-    <div id="modal-delete" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4">
-            <div class="flex items-center gap-3 text-red-600">
-                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                </div>
-                <h3 class="text-base font-bold text-stone-800">Supprimer cette retenue ?</h3>
+    <!-- BILLET DE RETENUE -->
+    <div id="billet-to-print" class="billet-container rounded-lg mb-6">
+      <div class="flex">
+        <!-- Corps principal du billet -->
+        <div class="flex-1 p-5 sm:p-7">
+          <!-- En-tête avec onglet RETENUE -->
+          <div class="billet-header-line mb-6">
+            <div class="billet-tab">
+              <span>RETENUE</span>
+              <span class="inline-block w-3.5 h-3.5 border-2 border-white bg-white/20 rounded-xs"></span>
             </div>
-            <p class="text-sm text-stone-600" id="delete-modal-desc">Cette action est définitive. Voulez-vous vraiment supprimer ce billet de la liste ?</p>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" id="btn-cancel-delete" class="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-medium rounded-xl transition">Annuler</button>
-                <button type="button" id="btn-confirm-delete" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition">Supprimer</button>
+          </div>
+
+          <!-- Ligne 1 : Retenue donnée par + Le -->
+          <div class="flex flex-wrap items-center gap-y-3 gap-x-2 mb-5 text-sm sm:text-base">
+            <span class="billet-label">retenue donnée par</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer ml-1 select-none">
+              <input type="checkbox" id="check-mme" onchange="toggleCivilite('Mme')" class="w-4 h-4 accent-[#8b7d3a] cursor-pointer">
+              <span class="font-semibold text-[#8b7d3a]">Mme</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer mr-1 select-none">
+              <input type="checkbox" id="check-m" onchange="toggleCivilite('M.')" class="w-4 h-4 accent-[#8b7d3a] cursor-pointer">
+              <span class="font-semibold text-[#8b7d3a]">M.</span>
+            </label>
+            <input type="text" id="prof-nom" oninput="updateSignature()" placeholder="Nom de l'enseignant(e)" class="billet-input flex-1 min-w-[160px]">
+
+            <span class="billet-label ml-2">le</span>
+            <input type="date" id="date-saisie" class="billet-input w-36 text-center">
+          </div>
+
+          <!-- Ligne 2 : à l'élève NOM, Prénom, classe -->
+          <div class="flex flex-wrap items-center gap-y-3 gap-x-2 mb-5 text-sm sm:text-base">
+            <span class="billet-label">à l'élève NOM</span>
+            <input type="text" id="eleve-nom" oninput="this.value = this.value.toUpperCase()" placeholder="NOM" class="billet-input flex-1 min-w-[130px] uppercase">
+
+            <span class="billet-label ml-1">Prénom</span>
+            <input type="text" id="eleve-prenom" placeholder="Prénom" class="billet-input flex-1 min-w-[120px]">
+
+            <span class="billet-label ml-1">classe</span>
+            <input type="text" id="eleve-classe" placeholder="Ex: 4eB" class="billet-input w-24">
+          </div>
+
+          <!-- Ligne 3 : Motif (bandeau déroulant + libre) -->
+          <div class="flex flex-wrap items-center gap-y-2 gap-x-2 mb-5 text-sm sm:text-base">
+            <span class="billet-label">motif</span>
+            <select id="motif-select" onchange="onSelectMotif()" class="billet-select max-w-xs text-sm">
+              <option value="">-- Choisir un motif --</option>
+            </select>
+            <input type="text" id="motif-libre" placeholder="Ou préciser librement le motif..." class="billet-input flex-1 min-w-[200px]">
+          </div>
+
+          <!-- Ligne 4 : Travail à faire + Fichier joint -->
+          <div class="flex flex-wrap items-center gap-2 mb-6 text-sm sm:text-base">
+            <span class="billet-label">travail à faire</span>
+            <input type="text" id="travail-faire" placeholder="Exercices, copie, devoir à effectuer..." class="billet-input flex-1 min-w-[200px]">
+
+            <div class="flex items-center gap-1.5 no-print">
+              <label for="travail-fichier" class="inline-flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-[#8b7d3a] border border-[#8b7d3a]/40 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">
+                <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                <span id="fichier-btn-label">Joindre un fichier</span>
+              </label>
+              <input type="file" id="travail-fichier" onchange="handleFileUpload(this)" class="hidden">
+              <button type="button" id="btn-remove-file" onclick="clearAttachedFile()" class="hidden text-red-600 hover:text-red-800 text-xs font-bold px-1" title="Retirer le fichier">✕</button>
             </div>
+            <span id="fichier-nom-affiche" class="text-xs text-gray-700 font-medium italic"></span>
+          </div>
+
+          <!-- Ligne 5 : Signature professeur(e) ou Vie Scolaire -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+            <div class="billet-label italic text-sm leading-snug">
+              Signature professeur(e)<br>ou Vie Scolaire
+            </div>
+            <div id="signature-box" class="signature-box sm:w-72 text-base">
+              <span class="text-gray-400 font-normal text-xs">Rempli automatiquement</span>
+            </div>
+          </div>
         </div>
+
+        <!-- Bande verticale droite RETENUE -->
+        <div class="billet-right-strip">
+          RETENUE
+        </div>
+      </div>
     </div>
 
-    <!-- Notification Toast -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none max-w-md"></div>
+    <!-- BOUTONS D'ACTION -->
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-center gap-3 mb-10 no-print">
+      <button onclick="saveRetenue()" id="btn-save" class="flex items-center gap-2 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition hover:opacity-95" style="background-color: #8b7d3a;">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        Enregistrer sur le site
+      </button>
+      <button onclick="printBillet()" class="flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-white px-4 py-2.5 rounded-lg font-medium shadow-sm transition">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        Imprimer
+      </button>
+      <button onclick="downloadPDF()" class="flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white px-4 py-2.5 rounded-lg font-medium shadow-sm transition">
+        <i data-lucide="file-down" class="w-4 h-4"></i>
+        Enregistrer en PDF
+      </button>
+      <button onclick="resetForm()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2.5 rounded-lg font-medium shadow-sm transition">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        Nouveau billet
+      </button>
+    </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- TABLEAU DE SUIVI DES RETENUES -->
+    <div id="tableau-suivi" class="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden no-print">
+      <div class="p-4 sm:p-5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-gray-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-5 h-5 text-[#8b7d3a]"></i>
+          <h2 class="font-bold text-gray-800">Suivi des heures de colle partagées</h2>
+          <span id="count-badge" class="bg-amber-100 text-amber-900 text-xs font-semibold px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="filter-statut" onchange="renderTable()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+            <option value="ALL">Tous les états</option>
+            <option value="À traiter">À traiter</option>
+            <option value="Programmée">Programmée</option>
+            <option value="Effectuée">Effectuée</option>
+          </select>
+        </div>
+      </div>
 
-        // ==========================================
-        // 1. INITIALISATION FIREBASE & AUTH
-        // ==========================================
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-retenue-app';
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let useCloudStorage = false;
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-gray-100 text-gray-600 uppercase text-xs border-b border-gray-200">
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Élève</th>
+              <th class="py-3 px-4">Classe</th>
+              <th class="py-3 px-4">Donnée par</th>
+              <th class="py-3 px-4">Motif & Travail</th>
+              <th class="py-3 px-4">État</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="retenues-tbody" class="divide-y divide-gray-200">
+            <tr>
+              <td colspan="7" class="py-8 text-center text-gray-400">Chargement des données...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-        let retenuesList = [];
-        let motifsList = [
-            "Travail non fait",
-            "Oubli de matériel",
-            "Bavardages répétés",
-            "Comportement inadapté",
-            "Retards répétés",
-            "Insolence / Manque de respect"
-        ];
-        let currentFilter = "Tous";
-        let searchQuery = "";
-        let itemToDeleteId = null;
+  <!-- MODALE DE GESTION DES MOTIFS -->
+  <div id="motifs-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-gray-800">Personnaliser les motifs</h3>
+        <button onclick="closeMotifsModal()" class="text-gray-400 hover:text-gray-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-gray-500 mb-4">Les motifs ajoutés ici apparaîtront dans le menu déroulant pour tous vos collègues.</p>
 
-        // Fichier joint en cours sur le billet
-        let attachedFileData = null; // { name, type, size, dataUrl }
+      <div class="flex gap-2 mb-4">
+        <input type="text" id="new-motif-input" placeholder="Nouveau motif (ex: Bavardages répétés)" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#8b7d3a]">
+        <button onclick="addMotif()" class="text-white px-4 py-2 rounded-lg text-sm font-medium" style="background-color: #8b7d3a;">Ajouter</button>
+      </div>
 
-        // Références DOM
-        const checkMme = document.getElementById('check-mme');
-        const checkM = document.getElementById('check-m');
-        const civiliteBox = document.getElementById('civilite-box');
-        const inputEnseignant = document.getElementById('input-enseignant');
-        const inputDate = document.getElementById('input-date');
-        const inputNom = document.getElementById('input-nom');
-        const inputPrenom = document.getElementById('input-prenom');
-        const inputClasse = document.getElementById('input-classe');
-        const selectMotif = document.getElementById('select-motif');
-        const inputMotifLibre = document.getElementById('input-motif-libre');
-        const inputTravail = document.getElementById('input-travail');
-        const inputFichierTravail = document.getElementById('input-fichier-travail');
-        const fichierBadge = document.getElementById('fichier-badge');
-        const fichierNom = document.getElementById('fichier-nom');
-        const fichierPrintInfo = document.getElementById('fichier-print-info');
-        const fichierPrintNom = document.getElementById('fichier-print-nom');
-        const signaturePreview = document.getElementById('signature-preview');
-        const signaturePlaceholder = document.getElementById('signature-placeholder');
+      <ul id="motifs-list" class="max-h-60 overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg mb-4"></ul>
 
-        // ==========================================
-        // 2. UTILITAIRES UI
-        // ==========================================
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = type === 'error' ? 'bg-red-600' : (type === 'info' ? 'bg-stone-800' : 'bg-[#8c8246]');
-            toast.className = `${bgColor} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-start gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-            
-            const icon = type === 'error' 
-                ? `<svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
-                : `<svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
-            
-            toast.innerHTML = `${icon}<span class="leading-snug">${message}</span>`;
-            container.appendChild(toast);
+      <div class="text-right">
+        <button onclick="closeMotifsModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg text-sm font-medium">Fermer</button>
+      </div>
+    </div>
+  </div>
 
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
+  <!-- POP-UP MODALE AU PREMIER PLAN (z-[9999]) POUR NOUVELLE RETENUE -->
+  <div id="new-colle-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 no-print" style="z-index: 9999;">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-t-8 modal-zoom-animate" style="border-top-color: #8b7d3a;">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="p-3 rounded-full bg-amber-100 text-amber-800 shrink-0">
+          <i data-lucide="bell-ring" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-gray-900">Nouvelle heure de colle enregistrée</h3>
+          <p class="text-xs text-gray-500">Une nouvelle retenue vient d'être ajoutée</p>
+        </div>
+      </div>
 
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 4500);
-        }
+      <div id="popup-colle-details" class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-sm text-gray-800 leading-relaxed mb-5"></div>
 
-        function setTodayDate() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            inputDate.value = `${year}-${month}-${day}`;
-        }
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeNewCollePopup(true)" class="px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:opacity-95" style="background-color: #8b7d3a;">
+          Voir dans le tableau
+        </button>
+        <button onclick="closeNewCollePopup(false)" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 hover:bg-gray-300 text-gray-800 transition">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
 
-        function formatDateFr(dateStr) {
-            if (!dateStr) return "";
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return dateStr;
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
+  <!-- NOTIFICATION TOAST CLASSIQUE -->
+  <div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium hidden z-50 no-print"></div>
 
-        function clearMissingHighlights() {
-            [inputEnseignant, inputDate, inputNom, inputPrenom, inputClasse, selectMotif, inputMotifLibre, inputTravail]
-                .forEach(el => el.classList.remove('field-missing'));
-            civiliteBox.classList.remove('border-red-500', 'bg-red-50');
-        }
+  <!-- ENREGISTREMENT SERVICE WORKER (PWA) -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 
-        // Gestion exclusive Mme / M.
-        checkMme.addEventListener('change', () => {
-            if (checkMme.checked) checkM.checked = false;
-            clearMissingHighlights();
-            updateSignature();
-        });
-        checkM.addEventListener('change', () => {
-            if (checkM.checked) checkMme.checked = false;
-            clearMissingHighlights();
-            updateSignature();
-        });
+  <!-- FIREBASE SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        function updateSignature() {
-            const civilite = checkMme.checked ? 'Mme' : (checkM.checked ? 'M.' : '');
-            const nom = inputEnseignant.value.trim();
-            const fullSig = [civilite, nom].filter(Boolean).join(' ');
+    const firebaseConfig = {
+      apiKey: "AIzaSyCU2-xS01NEmn9faO4Iwxzmor45DmfdTlM",
+      authDomain: "billets-retenue.firebaseapp.com",
+      projectId: "billets-retenue",
+      storageBucket: "billets-retenue.firebasestorage.app",
+      messagingSenderId: "809579810246",
+      appId: "1:809579810246:web:0bc4a4b8db525cd92376c7",
+      measurementId: "G-Q6Z8RHPX14"
+    };
 
-            if (fullSig) {
-                signaturePreview.textContent = fullSig;
-                signaturePlaceholder.classList.add('hidden');
-            } else {
-                signaturePreview.textContent = '';
-                signaturePlaceholder.classList.remove('hidden');
-            }
-        }
-        inputEnseignant.addEventListener('input', () => {
-            inputEnseignant.classList.remove('field-missing');
-            updateSignature();
-        });
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-        inputNom.addEventListener('input', () => {
-            inputNom.value = inputNom.value.toUpperCase();
-            inputNom.classList.remove('field-missing');
-        });
-        inputPrenom.addEventListener('input', () => inputPrenom.classList.remove('field-missing'));
-        inputClasse.addEventListener('input', () => inputClasse.classList.remove('field-missing'));
-        inputDate.addEventListener('change', () => inputDate.classList.remove('field-missing'));
-        selectMotif.addEventListener('change', () => {
-            selectMotif.classList.remove('field-missing');
-            inputMotifLibre.classList.remove('field-missing');
-        });
-        inputMotifLibre.addEventListener('input', () => {
-            selectMotif.classList.remove('field-missing');
-            inputMotifLibre.classList.remove('field-missing');
-        });
-        inputTravail.addEventListener('input', () => inputTravail.classList.remove('field-missing'));
+    const BASE_TITLE = "Gestion des Billets de Retenue";
+    const MAX_FILE_BYTES = 700 * 1024; // 700 Ko max pour rester dans la limite Firestore
+    let retenuesData = [];
+    let isInitialSnapshot = true;
+    let unreadNewCount = 0;
+    let attachedFileData = null; // { name, type, dataUrl }
 
-        // ==========================================
-        // GESTION DU FICHIER JOINT (TRAVAIL À FAIRE)
-        // ==========================================
-        function setAttachedFile(fileObj) {
-            attachedFileData = fileObj;
-            if (fileObj) {
-                fichierNom.textContent = fileObj.name;
-                fichierBadge.classList.remove('hidden');
-                fichierBadge.classList.add('inline-flex');
-                fichierPrintNom.textContent = fileObj.name;
-                fichierPrintInfo.classList.remove('hidden');
-            } else {
-                inputFichierTravail.value = '';
-                fichierNom.textContent = '';
-                fichierBadge.classList.add('hidden');
-                fichierBadge.classList.remove('inline-flex');
-                fichierPrintNom.textContent = '';
-                fichierPrintInfo.classList.add('hidden');
-            }
-        }
+    let motifsList = [
+      "Travail non fait",
+      "Oubli répété de matériel",
+      "Bavardages et perturbation du cours",
+      "Comportement inadapté",
+      "Retards répétés"
+    ];
 
-        inputFichierTravail.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
+    lucide.createIcons();
+    setTodayDate();
+    checkNotificationButtonVisibility();
 
-            // Limite raisonnable (ex. 2 Mo) pour éviter de saturer la mémoire / base
-            const maxSizeBytes = 2 * 1024 * 1024;
-            if (file.size > maxSizeBytes) {
-                showToast("Le fichier est trop volumineux (maximum 2 Mo).", "error");
-                inputFichierTravail.value = '';
-                return;
-            }
+    // Gestion du fichier dans "Travail à faire"
+    window.handleFileUpload = (input) => {
+      const file = input.files && input.files[0];
+      if (!file) return;
 
-            const reader = new FileReader();
-            reader.onload = () => {
-                setAttachedFile({
-                    name: file.name,
-                    type: file.type || 'application/octet-stream',
-                    size: file.size,
-                    dataUrl: reader.result
-                });
-                showToast(`Fichier joint : ${file.name}`, "info");
-            };
-            reader.readAsDataURL(file);
-        });
+      if (file.size > MAX_FILE_BYTES) {
+        alert("Le fichier est trop volumineux (700 Ko maximum). Veuillez choisir un fichier plus léger.");
+        input.value = "";
+        return;
+      }
 
-        document.getElementById('btn-clear-fichier').addEventListener('click', () => {
-            setAttachedFile(null);
-            showToast("Fichier retiré", "info");
-        });
-
-        // ==========================================
-        // 3. GESTION DU MENU DÉROULANT DES MOTIFS
-        // ==========================================
-        function renderMotifsDropdown() {
-            const currentVal = selectMotif.value;
-            selectMotif.innerHTML = `<option value="">-- Choisir un motif --</option>`;
-            
-            motifsList.forEach(motif => {
-                const opt = document.createElement('option');
-                opt.value = motif;
-                opt.textContent = motif;
-                selectMotif.appendChild(opt);
-            });
-
-            const optAutre = document.createElement('option');
-            optAutre.value = "Autre";
-            optAutre.textContent = "Autre (préciser à droite)";
-            selectMotif.appendChild(optAutre);
-
-            if (currentVal) selectMotif.value = currentVal;
-        }
-
-        function renderMotifsModalList() {
-            const listEl = document.getElementById('motifs-list');
-            listEl.innerHTML = '';
-
-            if (motifsList.length === 0) {
-                listEl.innerHTML = `<li class="p-3 text-xs text-stone-400 text-center">Aucun motif configuré.</li>`;
-                return;
-            }
-
-            motifsList.forEach((motif, index) => {
-                const li = document.createElement('li');
-                li.className = "flex items-center justify-between px-3.5 py-2.5 text-sm text-stone-700 hover:bg-stone-50";
-                li.innerHTML = `
-                    <span>${motif}</span>
-                    <button type="button" data-index="${index}" class="btn-del-motif text-stone-400 hover:text-red-600 p-1 rounded transition" title="Supprimer ce motif">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                `;
-                listEl.appendChild(li);
-            });
-
-            document.querySelectorAll('.btn-del-motif').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const idx = parseInt(e.currentTarget.getAttribute('data-index'), 10);
-                    motifsList.splice(idx, 1);
-                    renderMotifsDropdown();
-                    renderMotifsModalList();
-                    await saveMotifsToCloud();
-                });
-            });
-        }
-
-        async function saveMotifsToCloud() {
-            if (!useCloudStorage || !currentUser) return;
-            try {
-                const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'motifs');
-                await setDoc(configRef, { list: motifsList });
-            } catch (err) {
-                console.error("Erreur sauvegarde motifs:", err);
-            }
-        }
-
-        const modalMotifs = document.getElementById('modal-motifs');
-        document.getElementById('btn-open-motifs').addEventListener('click', () => {
-            renderMotifsModalList();
-            modalMotifs.classList.remove('hidden');
-            modalMotifs.classList.add('flex');
-        });
-        const closeMotifsModal = () => {
-            modalMotifs.classList.add('hidden');
-            modalMotifs.classList.remove('flex');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        attachedFileData = {
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          dataUrl: e.target.result
         };
-        document.getElementById('btn-close-motifs').addEventListener('click', closeMotifsModal);
-        document.getElementById('btn-done-motifs').addEventListener('click', closeMotifsModal);
+        updateFileUI();
+      };
+      reader.readAsDataURL(file);
+    };
 
-        document.getElementById('form-add-motif').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const input = document.getElementById('new-motif-input');
-            const val = input.value.trim();
-            if (!val) return;
-            if (!motifsList.includes(val)) {
-                motifsList.push(val);
-                renderMotifsDropdown();
-                renderMotifsModalList();
-                await saveMotifsToCloud();
-                showToast("Motif ajouté à la liste");
-            }
-            input.value = '';
+    window.clearAttachedFile = () => {
+      attachedFileData = null;
+      const input = document.getElementById('travail-fichier');
+      if (input) input.value = "";
+      updateFileUI();
+    };
+
+    function updateFileUI() {
+      const nameSpan = document.getElementById('fichier-nom-affiche');
+      const btnRemove = document.getElementById('btn-remove-file');
+      const btnLabel = document.getElementById('fichier-btn-label');
+
+      if (attachedFileData) {
+        nameSpan.textContent = `(${attachedFileData.name})`;
+        btnRemove.classList.remove('hidden');
+        btnLabel.textContent = "Changer fichier";
+      } else {
+        nameSpan.textContent = "";
+        btnRemove.classList.add('hidden');
+        btnLabel.textContent = "Joindre un fichier";
+      }
+    }
+
+    window.downloadAttachedFile = (id) => {
+      const item = retenuesData.find(r => r.id === id);
+      if (!item || !item.fichier || !item.fichier.dataUrl) {
+        alert("Aucun fichier joint à cette retenue.");
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = item.fichier.dataUrl;
+      link.download = item.fichier.name || "travail_a_faire";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+
+    function checkNotificationButtonVisibility() {
+      const btn = document.getElementById('btn-enable-notif');
+      if ("Notification" in window && Notification.permission !== "granted") {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    window.enableDesktopNotifications = async () => {
+      if (!("Notification" in window)) {
+        alert("Votre navigateur ne prend pas en charge les notifications bureau.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      checkNotificationButtonVisibility();
+      if (permission === "granted") {
+        showToast("Alertes bureau activées (apparaîtront devant tous les logiciels) !");
+        new Notification("Alertes activées", {
+          body: "Vous serez averti au premier plan dès qu'une nouvelle retenue est saisie."
         });
+      } else {
+        alert("Les notifications ont été bloquées par le navigateur. Autorisez-les dans les paramètres du site (icône cadenas à gauche de l'adresse web).");
+      }
+    };
 
-        // ==========================================
-        // 4. RÉCUPÉRATION & VALIDATION STRICTE
-        // ==========================================
-        function getBilletData(requireAllFields = true) {
-            clearMissingHighlights();
+    function updateTabBadge() {
+      const btnClear = document.getElementById('btn-clear-badge');
+      const label = document.getElementById('unread-count-label');
 
-            const civilite = checkMme.checked ? 'Mme' : (checkM.checked ? 'M.' : '');
-            const enseignant = inputEnseignant.value.trim();
-            const date = inputDate.value;
-            const nom = inputNom.value.trim().toUpperCase();
-            const prenom = inputPrenom.value.trim();
-            const classe = inputClasse.value.trim();
-            
-            const motifSelect = selectMotif.value;
-            const motifLibre = inputMotifLibre.value.trim();
-            let motifFinal = "";
-            if (motifSelect && motifSelect !== "Autre" && motifLibre) {
-                motifFinal = `${motifSelect} — ${motifLibre}`;
-            } else if (motifSelect && motifSelect !== "Autre") {
-                motifFinal = motifSelect;
-            } else {
-                motifFinal = motifLibre;
+      if (unreadNewCount > 0) {
+        document.title = `(${unreadNewCount}) ${BASE_TITLE}`;
+        label.textContent = `${unreadNewCount} nouvelle${unreadNewCount > 1 ? 's' : ''}`;
+        btnClear.classList.remove('hidden');
+        btnClear.classList.add('inline-flex');
+      } else {
+        document.title = BASE_TITLE;
+        btnClear.classList.add('hidden');
+        btnClear.classList.remove('inline-flex');
+      }
+    }
+
+    window.resetUnreadBadge = () => {
+      unreadNewCount = 0;
+      updateTabBadge();
+      closeNewCollePopup(false);
+    };
+
+    function triggerNewColleAlert(item) {
+      unreadNewCount += 1;
+      updateTabBadge();
+
+      const modal = document.getElementById('new-colle-modal');
+      const details = document.getElementById('popup-colle-details');
+      const prof = `${item.civilite || ''} ${item.profNom || ''}`.trim() || "Non précisé";
+      const classeTxt = item.eleveClasse ? ` (${item.eleveClasse})` : "";
+      const motifTxt = item.motif ? item.motif : "Non précisé";
+      const travailTxt = item.travail ? `<br><span class="text-xs text-gray-600"><strong>Travail :</strong> ${item.travail}</span>` : "";
+      const fichierTxt = item.fichier ? `<br><span class="text-xs text-amber-800"><strong>Fichier :</strong> ${item.fichier.name}</span>` : "";
+
+      details.innerHTML = `
+        <div class="font-bold text-base text-gray-900 mb-1">${item.eleveNom} ${item.elevePrenom}${classeTxt}</div>
+        <div><strong>Donnée par :</strong> ${prof}</div>
+        <div><strong>Motif :</strong> ${motifTxt}</div>
+        ${travailTxt}
+        ${fichierTxt}
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        const sysNotif = new Notification(`Nouvelle retenue : ${item.eleveNom} ${item.elevePrenom}${classeTxt}`, {
+          body: `Par ${prof} • Motif : ${motifTxt}`,
+          requireInteraction: true
+        });
+        sysNotif.onclick = () => {
+          window.focus();
+          sysNotif.close();
+        };
+      }
+    }
+
+    window.closeNewCollePopup = (scrollToTable = false) => {
+      const modal = document.getElementById('new-colle-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      unreadNewCount = 0;
+      updateTabBadge();
+      if (scrollToTable) {
+        document.getElementById('tableau-suivi').scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+
+    function setTodayDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('date-saisie').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        document.getElementById('user-email-display').textContent = user.email;
+        checkNotificationButtonVisibility();
+        initFirestoreListeners();
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('app-screen').classList.add('hidden');
+        unreadNewCount = 0;
+        updateTabBadge();
+      }
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('login-btn');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = "Connexion en cours...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        errBox.textContent = "Identifiants incorrects ou erreur de connexion (" + error.code + ").";
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Se connecter";
+      }
+    });
+
+    window.logoutUser = () => signOut(auth);
+
+    function initFirestoreListeners() {
+      isInitialSnapshot = true;
+
+      const q = query(collection(db, "retenues"), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snapshot) => {
+        retenuesData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        window.renderTable();
+
+        if (!isInitialSnapshot) {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+              triggerNewColleAlert(change.doc.data());
             }
-
-            const travail = inputTravail.value.trim();
-
-            if (requireAllFields) {
-                const manquants = [];
-                let firstMissingEl = null;
-
-                if (!civilite) {
-                    manquants.push("Civilité (Mme ou M.)");
-                    civiliteBox.classList.add('border-red-500', 'bg-red-50');
-                    if (!firstMissingEl) firstMissingEl = checkMme;
-                }
-                if (!enseignant) {
-                    manquants.push("Nom de l'enseignant(e) ou VS");
-                    inputEnseignant.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputEnseignant;
-                }
-                if (!date) {
-                    manquants.push("Date");
-                    inputDate.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputDate;
-                }
-                if (!nom) {
-                    manquants.push("NOM de l'élève");
-                    inputNom.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputNom;
-                }
-                if (!prenom) {
-                    manquants.push("Prénom de l'élève");
-                    inputPrenom.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputPrenom;
-                }
-                if (!classe) {
-                    manquants.push("Classe");
-                    inputClasse.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputClasse;
-                }
-                if (!motifFinal) {
-                    manquants.push("Motif");
-                    selectMotif.classList.add('field-missing');
-                    inputMotifLibre.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = selectMotif;
-                }
-                if (!travail) {
-                    manquants.push("Travail à faire");
-                    inputTravail.classList.add('field-missing');
-                    if (!firstMissingEl) firstMissingEl = inputTravail;
-                }
-
-                if (manquants.length > 0) {
-                    showToast(`Impossible d'enregistrer. Case(s) manquante(s) : ${manquants.join(', ')}.`, "error");
-                    if (firstMissingEl && typeof firstMissingEl.focus === 'function') {
-                        firstMissingEl.focus();
-                    }
-                    return null;
-                }
-            }
-
-            return {
-                civilite,
-                enseignant,
-                date,
-                nom,
-                prenom,
-                classe,
-                motifSelect,
-                motifLibre,
-                motifFinal,
-                travail,
-                fichierTravail: attachedFileData ? { ...attachedFileData } : null,
-                statut: "À traiter",
-                createdAt: Date.now()
-            };
+          });
         }
+        isInitialSnapshot = false;
+      });
 
-        function resetForm() {
-            clearMissingHighlights();
-            checkMme.checked = false;
-            checkM.checked = false;
-            inputEnseignant.value = '';
-            setTodayDate();
-            inputNom.value = '';
-            inputPrenom.value = '';
-            inputClasse.value = '';
-            selectMotif.value = '';
-            inputMotifLibre.value = '';
-            inputTravail.value = '';
-            setAttachedFile(null);
-            updateSignature();
-            document.getElementById('editing-badge').classList.add('hidden');
+      onSnapshot(doc(db, "config", "motifs"), (docSnap) => {
+        if (docSnap.exists() && Array.isArray(docSnap.data().liste)) {
+          motifsList = docSnap.data().liste;
         }
+        renderMotifsDropdown();
+        renderMotifsModalList();
+      });
+    }
 
-        document.getElementById('btn-reset-form').addEventListener('click', () => {
-            resetForm();
-            showToast("Formulaire réinitialisé", "info");
+    window.toggleCivilite = (val) => {
+      const mme = document.getElementById('check-mme');
+      const m = document.getElementById('check-m');
+      if (val === 'Mme' && mme.checked) m.checked = false;
+      if (val === 'M.' && m.checked) mme.checked = false;
+      window.updateSignature();
+    };
+
+    window.updateSignature = () => {
+      const mme = document.getElementById('check-mme').checked;
+      const m = document.getElementById('check-m').checked;
+      const nom = document.getElementById('prof-nom').value.trim();
+      const civ = mme ? 'Mme ' : (m ? 'M. ' : '');
+      const box = document.getElementById('signature-box');
+
+      if (civ || nom) {
+        box.innerHTML = `<span>${civ}${nom}</span>`;
+      } else {
+        box.innerHTML = `<span class="text-gray-400 font-normal text-xs">Rempli automatiquement</span>`;
+      }
+    };
+
+    window.onSelectMotif = () => {
+      const select = document.getElementById('motif-select');
+      const input = document.getElementById('motif-libre');
+      if (select.value) {
+        input.value = select.value;
+      }
+    };
+
+    function renderMotifsDropdown() {
+      const select = document.getElementById('motif-select');
+      const current = select.value;
+      select.innerHTML = '<option value="">-- Choisir un motif --</option>';
+      motifsList.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        select.appendChild(opt);
+      });
+      select.value = current;
+    }
+
+    function renderMotifsModalList() {
+      const ul = document.getElementById('motifs-list');
+      ul.innerHTML = '';
+      motifsList.forEach((m, index) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between px-3 py-2 text-sm';
+        li.innerHTML = `
+          <span>${m}</span>
+          <button onclick="removeMotif(${index})" class="text-red-500 hover:text-red-700 text-xs font-medium">Supprimer</button>
+        `;
+        ul.appendChild(li);
+      });
+    }
+
+    window.openMotifsModal = () => {
+      renderMotifsModalList();
+      document.getElementById('motifs-modal').classList.remove('hidden');
+      document.getElementById('motifs-modal').classList.add('flex');
+    };
+
+    window.closeMotifsModal = () => {
+      document.getElementById('motifs-modal').classList.add('hidden');
+      document.getElementById('motifs-modal').classList.remove('flex');
+    };
+
+    window.addMotif = async () => {
+      const input = document.getElementById('new-motif-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const updated = [...motifsList, val];
+      await setDoc(doc(db, "config", "motifs"), { liste: updated });
+      input.value = '';
+      showToast("Motif ajouté pour toute l'équipe");
+    };
+
+    window.removeMotif = async (index) => {
+      const updated = motifsList.filter((_, i) => i !== index);
+      await setDoc(doc(db, "config", "motifs"), { liste: updated });
+      showToast("Motif supprimé");
+    };
+
+    // Enregistrer une retenue : vérifie que toutes les cases sont remplies
+    window.saveRetenue = async () => {
+      const mme = document.getElementById('check-mme').checked;
+      const m = document.getElementById('check-m').checked;
+      const civilite = mme ? 'Mme' : (m ? 'M.' : '');
+      const profNom = document.getElementById('prof-nom').value.trim();
+      const dateSaisie = document.getElementById('date-saisie').value;
+      const eleveNom = document.getElementById('eleve-nom').value.trim().toUpperCase();
+      const elevePrenom = document.getElementById('eleve-prenom').value.trim();
+      const eleveClasse = document.getElementById('eleve-classe').value.trim();
+      const motifSelectVal = document.getElementById('motif-select').value.trim();
+      const motifLibreVal = document.getElementById('motif-libre').value.trim();
+      const motif = motifLibreVal || motifSelectVal;
+      const travail = document.getElementById('travail-faire').value.trim();
+
+      const manquants = [];
+      if (!civilite) manquants.push("Civilité (Mme ou M.)");
+      if (!profNom) manquants.push("Nom de l'enseignant(e)");
+      if (!dateSaisie) manquants.push("Date");
+      if (!eleveNom) manquants.push("NOM de l'élève");
+      if (!elevePrenom) manquants.push("Prénom de l'élève");
+      if (!eleveClasse) manquants.push("Classe");
+      if (!motif) manquants.push("Motif");
+      if (!travail) manquants.push("Travail à faire");
+
+      if (manquants.length > 0) {
+        alert("Impossible d'enregistrer : toutes les cases doivent être remplies.\n\nChamp(s) manquant(s) :\n• " + manquants.join("\n• "));
+        return;
+      }
+
+      const btn = document.getElementById('btn-save');
+      btn.disabled = true;
+
+      try {
+        await addDoc(collection(db, "retenues"), {
+          civilite,
+          profNom,
+          dateSaisie,
+          eleveNom,
+          elevePrenom,
+          eleveClasse,
+          motif,
+          travail,
+          fichier: attachedFileData ? { ...attachedFileData } : null,
+          statut: "À traiter",
+          createdAt: Date.now()
         });
+        showToast("Retenue enregistrée et partagée avec l'équipe !");
+      } catch (e) {
+        alert("Erreur lors de l'enregistrement : " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
 
-        // ==========================================
-        // 5. IMPRESSION ET EXPORT PDF
-        // ==========================================
-        document.getElementById('btn-print').addEventListener('click', () => {
-            window.print();
-        });
+    window.renderTable = () => {
+      const tbody = document.getElementById('retenues-tbody');
+      const filter = document.getElementById('filter-statut').value;
+      const filtered = filter === 'ALL' ? retenuesData : retenuesData.filter(r => r.statut === filter);
 
-        document.getElementById('btn-pdf').addEventListener('click', () => {
-            const element = document.getElementById('billet-a-imprimer');
-            const nomEleve = inputNom.value.trim().toUpperCase() || 'ELEVE';
-            const prenomEleve = inputPrenom.value.trim() || 'Prenom';
-            const dateStr = inputDate.value || 'date';
-            const filename = `Retenue_${nomEleve}_${prenomEleve}_${dateStr}.pdf`;
+      document.getElementById('count-badge').textContent = filtered.length;
 
-            if (typeof html2pdf === 'undefined') {
-                showToast("Ouverture de l'aperçu d'impression PDF...", "info");
-                window.print();
-                return;
-            }
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-gray-400">Aucune retenue enregistrée pour ce filtre.</td></tr>`;
+        return;
+      }
 
-            showToast("Génération du PDF en cours...", "info");
-            element.classList.add('pdf-export-mode');
+      tbody.innerHTML = filtered.map(r => {
+        const badgeColor =
+          r.statut === 'Effectuée' ? 'bg-green-100 text-green-800 border-green-300' :
+          r.statut === 'Programmée' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+          'bg-amber-100 text-amber-800 border-amber-300';
 
-            const opt = {
-                margin:       12,
-                filename:     filename,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true, logging: false },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
+        const dateFr = r.dateSaisie ? r.dateSaisie.split('-').reverse().join('/') : '-';
+        const fileBadge = r.fichier && r.fichier.name
+          ? `<button onclick="downloadAttachedFile('${r.id}')" class="mt-1 inline-flex items-center gap-1 text-xs text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded font-medium">📎 ${r.fichier.name}</button>`
+          : '';
 
-            html2pdf().set(opt).from(element).save().then(() => {
-                element.classList.remove('pdf-export-mode');
-                showToast(`PDF téléchargé : ${filename}`);
-            }).catch(err => {
-                element.classList.remove('pdf-export-mode');
-                console.error("Erreur PDF:", err);
-                window.print();
-            });
-        });
+        return `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="py-3 px-4 whitespace-nowrap text-gray-600">${dateFr}</td>
+            <td class="py-3 px-4 font-semibold text-gray-900">${r.eleveNom} ${r.elevePrenom}</td>
+            <td class="py-3 px-4 text-gray-700">${r.eleveClasse || '-'}</td>
+            <td class="py-3 px-4 text-gray-700">${r.civilite} ${r.profNom}</td>
+            <td class="py-3 px-4 max-w-xs">
+              <div class="font-medium text-gray-800 truncate" title="${r.motif}">${r.motif || '-'}</div>
+              <div class="text-xs text-gray-500 truncate" title="${r.travail}">${r.travail || ''}</div>
+              ${fileBadge}
+            </td>
+            <td class="py-3 px-4">
+              <select onchange="changeStatut('${r.id}', this.value)" class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer ${badgeColor}">
+                <option value="À traiter" ${r.statut === 'À traiter' ? 'selected' : ''}>À traiter</option>
+                <option value="Programmée" ${r.statut === 'Programmée' ? 'selected' : ''}>Programmée</option>
+                <option value="Effectuée" ${r.statut === 'Effectuée' ? 'selected' : ''}>Effectuée</option>
+              </select>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+              <button onclick="loadBillet('${r.id}')" title="Recharger dans le billet" class="text-amber-700 hover:text-amber-900 font-medium text-xs underline">
+                Afficher
+              </button>
+              <button onclick="deleteRetenue('${r.id}')" title="Supprimer" class="text-red-600 hover:text-red-800 font-medium text-xs underline">
+                Supprimer
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
 
-        // ==========================================
-        // 6. ENREGISTREMENT & GESTION DES RETENUES
-        // ==========================================
-        document.getElementById('btn-save-retenue').addEventListener('click', async () => {
-            const data = getBilletData(true);
-            if (!data) return;
+    window.changeStatut = async (id, newStatut) => {
+      await updateDoc(doc(db, "retenues", id), { statut: newStatut });
+      showToast(`État mis à jour : ${newStatut}`);
+    };
 
-            const btn = document.getElementById('btn-save-retenue');
-            btn.disabled = true;
-            btn.classList.add('opacity-70');
+    window.deleteRetenue = async (id) => {
+      if (!confirm("Voulez-vous vraiment supprimer cette heure de colle ?")) return;
+      await deleteDoc(doc(db, "retenues", id));
+      showToast("Retenue supprimée");
+    };
 
-            try {
-                if (useCloudStorage && currentUser) {
-                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'retenues');
-                    await addDoc(colRef, data);
-                } else {
-                    data.id = 'local-' + Date.now();
-                    retenuesList.unshift(data);
-                    renderTable();
-                }
-                showToast(`Retenue enregistrée pour ${data.nom} ${data.prenom}`);
-                resetForm();
-            } catch (error) {
-                console.error("Erreur enregistrement:", error);
-                showToast("Erreur lors de l'enregistrement de la retenue.", "error");
-            } finally {
-                btn.disabled = false;
-                btn.classList.remove('opacity-70');
-            }
-        });
+    window.loadBillet = (id) => {
+      const r = retenuesData.find(item => item.id === id);
+      if (!r) return;
+      document.getElementById('check-mme').checked = r.civilite === 'Mme';
+      document.getElementById('check-m').checked = r.civilite === 'M.';
+      document.getElementById('prof-nom').value = r.profNom || '';
+      document.getElementById('date-saisie').value = r.dateSaisie || '';
+      document.getElementById('eleve-nom').value = r.eleveNom || '';
+      document.getElementById('eleve-prenom').value = r.elevePrenom || '';
+      document.getElementById('eleve-classe').value = r.eleveClasse || '';
+      document.getElementById('motif-libre').value = r.motif || '';
+      document.getElementById('travail-faire').value = r.travail || '';
+      attachedFileData = r.fichier ? { ...r.fichier } : null;
+      updateFileUI();
+      window.updateSignature();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast("Billet rechargé pour impression ou PDF");
+    };
 
-        async function updateRetenueStatus(id, newStatut) {
-            try {
-                if (useCloudStorage && currentUser) {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'retenues', id);
-                    await updateDoc(docRef, { statut: newStatut });
-                } else {
-                    const item = retenuesList.find(r => r.id === id);
-                    if (item) item.statut = newStatut;
-                    renderTable();
-                }
-                showToast(`État mis à jour : ${newStatut}`);
-            } catch (error) {
-                console.error("Erreur mise à jour état:", error);
-                showToast("Impossible de modifier l'état.", "error");
-            }
-        }
+    window.resetForm = () => {
+      document.getElementById('eleve-nom').value = '';
+      document.getElementById('eleve-prenom').value = '';
+      document.getElementById('eleve-classe').value = '';
+      document.getElementById('motif-select').value = '';
+      document.getElementById('motif-libre').value = '';
+      document.getElementById('travail-faire').value = '';
+      clearAttachedFile();
+      setTodayDate();
+    };
 
-        function loadRetenueIntoForm(item) {
-            clearMissingHighlights();
-            checkMme.checked = item.civilite === 'Mme';
-            checkM.checked = item.civilite === 'M.';
-            inputEnseignant.value = item.enseignant || '';
-            inputDate.value = item.date || '';
-            inputNom.value = item.nom || '';
-            inputPrenom.value = item.prenom || '';
-            inputClasse.value = item.classe || '';
-            
-            if (item.motifSelect && Array.from(selectMotif.options).some(o => o.value === item.motifSelect)) {
-                selectMotif.value = item.motifSelect;
-                inputMotifLibre.value = item.motifLibre || '';
-            } else {
-                selectMotif.value = '';
-                inputMotifLibre.value = item.motifFinal || '';
-            }
-            
-            inputTravail.value = item.travail || '';
-            setAttachedFile(item.fichierTravail ? { ...item.fichierTravail } : null);
-            updateSignature();
-            
-            document.getElementById('editing-badge').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast(`Billet de ${item.nom} ${item.prenom} chargé dans l'aperçu`, "info");
-        }
+    window.printBillet = () => window.print();
 
-        const modalDelete = document.getElementById('modal-delete');
-        function askDeleteRetenue(item) {
-            itemToDeleteId = item.id;
-            document.getElementById('delete-modal-desc').textContent = 
-                `Voulez-vous vraiment supprimer la retenue de ${item.nom} ${item.prenom} (${item.classe}) du ${formatDateFr(item.date)} ?`;
-            modalDelete.classList.remove('hidden');
-            modalDelete.classList.add('flex');
-        }
+    window.downloadPDF = () => {
+      const element = document.getElementById('billet-to-print');
+      const nom = document.getElementById('eleve-nom').value.trim() || 'Eleve';
+      const prenom = document.getElementById('eleve-prenom').value.trim() || '';
+      const date = document.getElementById('date-saisie').value || '';
+      const filename = `Retenue_${nom}_${prenom}_${date}.pdf`.replace(/\s+/g, '_');
 
-        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
-            itemToDeleteId = null;
-            modalDelete.classList.add('hidden');
-            modalDelete.classList.remove('flex');
-        });
+      const opt = {
+        margin: 10,
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      };
+      html2pdf().set(opt).from(element).save();
+    };
 
-        document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
-            if (!itemToDeleteId) return;
-            const id = itemToDeleteId;
-            itemToDeleteId = null;
-            modalDelete.classList.add('hidden');
-            modalDelete.classList.remove('flex');
-
-            try {
-                if (useCloudStorage && currentUser) {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'retenues', id);
-                    await deleteDoc(docRef);
-                } else {
-                    retenuesList = retenuesList.filter(r => r.id !== id);
-                    renderTable();
-                }
-                showToast("Retenue supprimée", "info");
-            } catch (error) {
-                console.error("Erreur suppression:", error);
-                showToast("Erreur lors de la suppression.", "error");
-            }
-        });
-
-        // ==========================================
-        // 7. AFFICHAGE DU TABLEAU DE SUIVI & FILTRES
-        // ==========================================
-        function getStatusBadgeClass(statut) {
-            switch (statut) {
-                case 'Programmée':
-                    return 'bg-blue-50 text-blue-700 border-blue-200';
-                case 'Effectuée':
-                    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                default:
-                    return 'bg-amber-50 text-amber-700 border-amber-200';
-            }
-        }
-
-        function renderTable() {
-            const tbody = document.getElementById('retenues-tbody');
-            const emptyState = document.getElementById('empty-state');
-            const totalCount = document.getElementById('total-count');
-
-            const sorted = [...retenuesList].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-            const filtered = sorted.filter(item => {
-                const matchesStatus = currentFilter === 'Tous' || item.statut === currentFilter;
-                if (!matchesStatus) return false;
-
-                if (!searchQuery) return true;
-                const q = searchQuery.toLowerCase();
-                return (
-                    (item.nom && item.nom.toLowerCase().includes(q)) ||
-                    (item.prenom && item.prenom.toLowerCase().includes(q)) ||
-                    (item.classe && item.classe.toLowerCase().includes(q)) ||
-                    (item.enseignant && item.enseignant.toLowerCase().includes(q)) ||
-                    (item.motifFinal && item.motifFinal.toLowerCase().includes(q)) ||
-                    (item.fichierTravail && item.fichierTravail.name && item.fichierTravail.name.toLowerCase().includes(q))
-                );
-            });
-
-            totalCount.textContent = filtered.length;
-            tbody.innerHTML = '';
-
-            if (filtered.length === 0) {
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            filtered.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-stone-50/80 transition";
-
-                const profDisplay = [item.civilite, item.enseignant].filter(Boolean).join(' ');
-                const badgeClass = getStatusBadgeClass(item.statut);
-
-                const fichierHtml = item.fichierTravail && item.fichierTravail.dataUrl
-                    ? `<a href="${item.fichierTravail.dataUrl}" download="${item.fichierTravail.name}" class="inline-flex items-center gap-1 text-xs text-olive-billet hover:underline mt-1 font-medium" title="Télécharger ${item.fichierTravail.name}">
-                        📎 ${item.fichierTravail.name}
-                       </a>`
-                    : (item.fichierTravail && item.fichierTravail.name
-                        ? `<div class="text-xs text-stone-500 mt-1">📎 ${item.fichierTravail.name}</div>`
-                        : '');
-
-                tr.innerHTML = `
-                    <td class="py-3.5 px-4 whitespace-nowrap text-stone-600 font-medium">
-                        ${formatDateFr(item.date)}
-                    </td>
-                    <td class="py-3.5 px-4">
-                        <div class="font-bold text-stone-800">${item.nom} <span class="font-normal">${item.prenom}</span></div>
-                        <span class="inline-block mt-0.5 text-xs font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${item.classe}</span>
-                    </td>
-                    <td class="py-3.5 px-4 text-stone-700 font-medium">
-                        ${profDisplay}
-                    </td>
-                    <td class="py-3.5 px-4 max-w-xs">
-                        <div class="text-stone-800 font-medium truncate" title="${item.motifFinal || ''}">${item.motifFinal || '-'}</div>
-                        ${item.travail ? `<div class="text-xs text-stone-500 truncate mt-0.5" title="${item.travail}">Travail : ${item.travail}</div>` : ''}
-                        ${fichierHtml}
-                    </td>
-                    <td class="py-3.5 px-4 whitespace-nowrap">
-                        <select data-id="${item.id}" class="status-select text-xs font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer focus:outline-none ${badgeClass}">
-                            <option value="À traiter" ${item.statut === 'À traiter' ? 'selected' : ''}>🟠 À traiter</option>
-                            <option value="Programmée" ${item.statut === 'Programmée' ? 'selected' : ''}>🔵 Programmée</option>
-                            <option value="Effectuée" ${item.statut === 'Effectuée' ? 'selected' : ''}>🟢 Effectuée</option>
-                        </select>
-                    </td>
-                    <td class="py-3.5 px-4 whitespace-nowrap text-right space-x-1">
-                        <button type="button" data-id="${item.id}" class="btn-load-ticket p-2 text-stone-500 hover:text-olive-billet hover:bg-stone-100 rounded-lg transition" title="Recharger le billet pour imprimer / PDF">
-                            <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        </button>
-                        <button type="button" data-id="${item.id}" class="btn-delete-ticket p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Supprimer cette retenue">
-                            <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            document.querySelectorAll('.status-select').forEach(sel => {
-                sel.addEventListener('change', (e) => {
-                    const id = e.target.getAttribute('data-id');
-                    updateRetenueStatus(id, e.target.value);
-                });
-            });
-
-            document.querySelectorAll('.btn-load-ticket').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const id = e.currentTarget.getAttribute('data-id');
-                    const item = retenuesList.find(r => r.id === id);
-                    if (item) loadRetenueIntoForm(item);
-                });
-            });
-
-            document.querySelectorAll('.btn-delete-ticket').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const id = e.currentTarget.getAttribute('data-id');
-                    const item = retenuesList.find(r => r.id === id);
-                    if (item) askDeleteRetenue(item);
-                });
-            });
-        }
-
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                document.querySelectorAll('.filter-btn').forEach(b => {
-                    b.classList.remove('bg-olive-billet', 'text-white', 'font-semibold');
-                    b.classList.add('text-stone-600', 'font-medium', 'hover:bg-stone-100');
-                });
-                const target = e.currentTarget;
-                target.classList.remove('text-stone-600', 'font-medium', 'hover:bg-stone-100');
-                target.classList.add('bg-olive-billet', 'text-white', 'font-semibold');
-                currentFilter = target.getAttribute('data-filter');
-                renderTable();
-            });
-        });
-
-        document.getElementById('search-input').addEventListener('input', (e) => {
-            searchQuery = e.target.value.trim();
-            renderTable();
-        });
-
-        // ==========================================
-        // 8. CONNEXION CLOUD FIRESTORE & TEMPS RÉEL
-        // ==========================================
-        async function initApp() {
-            setTodayDate();
-            renderMotifsDropdown();
-            renderTable();
-
-            const syncDot = document.getElementById('sync-dot');
-            const syncText = document.getElementById('sync-text');
-
-            try {
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    auth = getAuth(app);
-
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-
-                    onAuthStateChanged(auth, (user) => {
-                        if (user) {
-                            currentUser = user;
-                            useCloudStorage = true;
-                            syncDot.classList.remove('bg-amber-400', 'animate-pulse');
-                            syncDot.classList.add('bg-emerald-500');
-                            syncText.textContent = "Synchronisé";
-
-                            const retenuesCol = collection(db, 'artifacts', appId, 'public', 'data', 'retenues');
-                            onSnapshot(retenuesCol, (snapshot) => {
-                                retenuesList = snapshot.docs.map(docSnap => ({
-                                    id: docSnap.id,
-                                    ...docSnap.data()
-                                }));
-                                renderTable();
-                            }, (error) => {
-                                console.error("Erreur lecture retenues:", error);
-                            });
-
-                            const motifsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'motifs');
-                            onSnapshot(motifsDoc, (docSnap) => {
-                                if (docSnap.exists() && Array.isArray(docSnap.data().list)) {
-                                    motifsList = docSnap.data().list;
-                                    renderMotifsDropdown();
-                                }
-                            }, (error) => {
-                                console.error("Erreur lecture motifs:", error);
-                            });
-                        }
-                    });
-                } else {
-                    syncDot.classList.remove('bg-amber-400', 'animate-pulse');
-                    syncDot.classList.add('bg-blue-500');
-                    syncText.textContent = "Mode session";
-                }
-            } catch (err) {
-                console.error("Erreur initialisation:", err);
-                syncDot.classList.remove('bg-amber-400', 'animate-pulse');
-                syncDot.classList.add('bg-blue-500');
-                syncText.textContent = "Mode session";
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', initApp);
-    </script>
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+  </script>
 </body>
 </html>
