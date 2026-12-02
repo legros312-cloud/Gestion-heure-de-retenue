@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gestion des Billets de Retenue</title>
+  <!-- PWA & Mobile -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#8b7d3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Retenues">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- html2pdf pour l'export PDF -->
@@ -411,6 +417,15 @@
   <!-- NOTIFICATION TOAST CLASSIQUE -->
   <div id="toast" class="fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium hidden z-50 no-print"></div>
 
+  <!-- ENREGISTREMENT SERVICE WORKER (PWA) -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -516,16 +531,14 @@
         ${travailTxt}
       `;
 
-      // Affiche la modale au premier plan absolu dans la page
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       lucide.createIcons();
 
-      // Affiche une notification système Windows/macOS devant TOUS les logiciels
       if ("Notification" in window && Notification.permission === "granted") {
         const sysNotif = new Notification(`Nouvelle retenue : ${item.eleveNom} ${item.elevePrenom}${classeTxt}`, {
           body: `Par ${prof} • Motif : ${motifTxt}`,
-          requireInteraction: true // Reste affiché devant tous les logiciels jusqu'au clic
+          requireInteraction: true
         });
         sysNotif.onclick = () => {
           window.focus();
